@@ -127,3 +127,40 @@ commit etmeden önce test dosaylarını yazıp coverage istediğim gibi yaptınm
 2. maddeyi yap, coverage.txt ekle. README'yi en sonda yazacağız, 1. madde o zaman olsun. 3. madde olduğu gibi kalsın, gerekçesini README'de yazarız. Sonra backend'i ve PROMPTS.md'yi şu mesajla commit et: "Add Go backend with tests"
 
 Ardından ön yüze geç. Konuştuğumuz gibi sade bir tuş takımlı hesap makinesi olsun: üstte ekran, altında tuşlar, hata mesajı ekranın altında kırmızı. Telefonda da düzgün görünsün, ekstra özellik ekleme. API istemcisi, tuş takımı mantığı ve yuvarlama için testler yaz, çalıştır ve coverage'ı göster.
+
+## 10
+
+Davranış kararların  uygundur bana
+Ek olarak: Görevdeki "Responsive design (basic mobile support)" maddesine dikkat et. Hesap makinesi farklı boyutlardaki bilgisayar ekranlarında da telefonda da düzgün görünsün; tuşlar rahat basılabilsin, yazılar okunaklı olsun ve ekran taşmasın.
+
+## 11
+
+Her şey yolundaysa testleri bir kez daha çalıştır ve ön yüzü şu mesajla commit et: "Add React frontend with tests"
+
+## 12
+
+Önce backend'i ve ön yüzü kendi bilgisayarımda nasıl çalıştıracağımı adım adım yaz, tarayıcıda kendim deneyeceğim.
+
+Sonra Dockerfile'ı yaz: ön yüz derlensin, Go sunucusu hem API'yi hem ön yüzü tek container'da sunsun. Bilgisayarımda şu an Docker kurulu değil, bu yüzden build etmeyi deneme; Docker'ı sonra kurup kendim deneyeceğim. Dockerfile'ı şimdiden doğrulamak için her push'ta testleri çalıştırıp Docker image'ını build eden bir GitHub Actions workflow'u ekle.
+
+Sonra coverage raporlarını güncelle ve README'yi yaz. Görevde README'de istenenlerin hepsi olsun, sade tut.
+Bitince commit etme, önce bana göster.sonra edicez
+
+## 13
+
+Backend'i ve ön yüzü ayrı ayrı çalıştırıp tarayıcıda denedim: . Kodu ve readme de inceledim.
+projeyi bititmeden önce önce benim kontrolüme bir de sen göz at. Görevdeki şu iki cümleyi esas alıyorum: "Focus on clean design, maintainable code, and testable architecture." ve "Prioritize correctness, clarity, and maintainability over extra features."
+
+Benim gördüklerime göre görevdeki maddeler karşılanmış. Özellikle şunları bir kez daha kontrol etmeni istiyorum:
+- Backend'deki uç durumların ve JSON hata cevaplarının testlerde eksiksiz olması.
+- Kodda gereksiz ya da ekstra bir şey kalmamış olması.
+- README'de kurulum, ön yüzü ve backend'i başlatma, API örnekleri, tasarım kararları ve varsayımların tam olması.
+- Coverage raporlarının güncel olarak repoda durması.
+
+İki tarafın testlerini son kez çalıştır. Bir eksik görürsen düzeltmeden önce bana söyle. Sorun yoksa PROMPTS.md'yi son haline getir. Commit etme, bekle.
+
+ ve herşey okeyse herşey okey de
+
+## 14
+
+İki düzeltmeyi de yap; üç koruma olduğu gibi kalsın. Keypad değiştiği için ön yüz testlerini ve coverage raporunu yeniden çalıştır. Hepsi geçiyorsa PROMPTS.md'ye bu mesajı da ekle ve kalan her şeyi "Add Dockerfile, CI and README" mesajıyla commit et.

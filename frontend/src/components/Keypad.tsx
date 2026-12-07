@@ -1,4 +1,4 @@
-import type { Key } from '../calculator/logic'
+import type { Digit, Key } from '../calculator/logic'
 
 interface KeyDef {
   label: string
@@ -7,7 +7,7 @@ interface KeyDef {
   variant: 'digit' | 'function' | 'operator' | 'equals'
 }
 
-const digit = (d: Extract<Key, { type: 'digit' }>['digit']): KeyDef => ({
+const digit = (d: Digit): KeyDef => ({
   label: d,
   name: d,
   key: { type: 'digit', digit: d },
