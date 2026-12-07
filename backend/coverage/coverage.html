@@ -1,0 +1,567 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>server: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">calculator/cmd/server/main.go (21.9%)</option>
+				
+				<option value="file1">calculator/internal/api/errors.go (100.0%)</option>
+				
+				<option value="file2">calculator/internal/api/handler.go (98.4%)</option>
+				
+				<option value="file3">calculator/internal/calculator/calculator.go (100.0%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">// Command server runs the calculator REST API. When STATIC_DIR is set it also
+// serves the built frontend from that directory.
+package main
+
+import (
+        "context"
+        "errors"
+        "fmt"
+        "log/slog"
+        "net/http"
+        "os"
+        "os/signal"
+        "syscall"
+        "time"
+
+        "calculator/internal/api"
+)
+
+func main() {
+        <span class="cov0" title="0">if err := run(); err != nil </span>{
+                <span class="cov0" title="0">slog.Error("server stopped", "err", err)
+                os.Exit(1)
+</span>        }
+}
+
+func run() error {
+        <span class="cov0" title="0">port := os.Getenv("PORT")
+        if port == "" </span>{
+                <span class="cov0" title="0">port = "8080"
+</span>        }
+
+        <span class="cov0" title="0">staticDir := os.Getenv("STATIC_DIR")
+        if staticDir != "" </span>{
+                <span class="cov0" title="0">if info, err := os.Stat(staticDir); err != nil || !info.IsDir() </span>{
+                        <span class="cov0" title="0">return fmt.Errorf("STATIC_DIR %q is not a directory", staticDir)
+</span>                }
+        }
+
+        <span class="cov0" title="0">srv := &amp;http.Server{
+                Addr:              ":" + port,
+                Handler:           newRouter(staticDir),
+                ReadHeaderTimeout: 5 * time.Second,
+                ReadTimeout:       10 * time.Second,
+                WriteTimeout:      10 * time.Second,
+                IdleTimeout:       60 * time.Second,
+</span>        }
+
+        <span class="cov0" title="0">ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+        defer stop()
+</span>
+        <span class="cov0" title="0">errCh := make(chan error, 1)
+        go func() </span>{
+                <span class="cov0" title="0">slog.Info("listening", "addr", srv.Addr, "staticDir", staticDir)
+                errCh &lt;- srv.ListenAndServe()
+</span>        }()
+
+        <span class="cov0" title="0">select </span>{
+        case err := &lt;-errCh:
+                <span class="cov0" title="0">return err</span>
+        case &lt;-ctx.Done():<span class="cov0" title="0"></span>
+        }
+
+        <span class="cov0" title="0">slog.Info("shutting down")
+        shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+        defer cancel()
+        if err := srv.Shutdown(shutdownCtx); err != nil &amp;&amp; !errors.Is(err, http.ErrServerClosed) </span>{
+                <span class="cov0" title="0">return err
+</span>        }
+        <span class="cov0" title="0">return nil</span>
+}
+
+// newRouter combines the API with the static frontend, if staticDir is set.
+func newRouter(staticDir string) http.Handler {
+        <span class="cov8" title="1">apiHandler := api.NewHandler()
+</span>
+        <span class="cov8" title="1">mux := http.NewServeMux()
+        mux.Handle("/api/", apiHandler)
+        mux.Handle("/healthz", apiHandler)
+        if staticDir != "" </span>{
+                <span class="cov8" title="1">mux.Handle("/", http.FileServer(http.Dir(staticDir)))
+</span>        }
+        <span class="cov8" title="1">return mux</span>
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package api
+
+import (
+        "encoding/json"
+        "errors"
+        "fmt"
+        "io"
+        "log/slog"
+        "net/http"
+        "strings"
+
+        "calculator/internal/calculator"
+)
+
+// apiError is an error as it is reported to the client.
+type apiError struct {
+        status  int
+        code    string
+        message string
+}
+
+type errorResponse struct {
+        Error errorBody `json:"error"`
+}
+
+type errorBody struct {
+        Code    string `json:"code"`
+        Message string `json:"message"`
+}
+
+func writeError(w http.ResponseWriter, e *apiError) {
+        <span class="cov8" title="1">writeJSON(w, e.status, errorResponse{Error: errorBody{Code: e.code, Message: e.message}})
+</span>}
+
+func badRequest(code, message string) *apiError {
+        <span class="cov8" title="1">return &amp;apiError{status: http.StatusBadRequest, code: code, message: message}
+</span>}
+
+// decodeError turns an error from decoding the request body into a client error.
+func decodeError(err error) *apiError {
+        <span class="cov8" title="1">var (
+                syntaxErr   *json.SyntaxError
+                typeErr     *json.UnmarshalTypeError
+                maxBytesErr *http.MaxBytesError
+        )
+        switch </span>{
+        case errors.Is(err, io.EOF):
+                <span class="cov8" title="1">return badRequest("invalid_json", "request body is empty")</span>
+        case errors.As(err, &amp;maxBytesErr):
+                <span class="cov8" title="1">return &amp;apiError{
+                        status:  http.StatusRequestEntityTooLarge,
+                        code:    "request_too_large",
+                        message: fmt.Sprintf("request body must not exceed %d bytes", maxBytesErr.Limit),
+</span>                }
+        case errors.As(err, &amp;syntaxErr), errors.Is(err, io.ErrUnexpectedEOF):
+                <span class="cov8" title="1">return badRequest("invalid_json", "request body is not valid JSON")</span>
+        case errors.As(err, &amp;typeErr):
+                <span class="cov8" title="1">if typeErr.Field == "" </span>{
+                        <span class="cov8" title="1">return badRequest("invalid_json", "request body must be a JSON object")
+</span>                }
+                // A number that does not fit in a float64 (e.g. 1e400) is reported
+                // with a Value of "number ...".
+                <span class="cov8" title="1">if strings.HasPrefix(typeErr.Value, "number") </span>{
+                        <span class="cov8" title="1">return badRequest("invalid_operand", fmt.Sprintf("operand %q is out of range", typeErr.Field))
+</span>                }
+                <span class="cov8" title="1">return badRequest("invalid_operand", fmt.Sprintf("operand %q must be a number", typeErr.Field))</span>
+        case strings.HasPrefix(err.Error(), "json: unknown field "):
+                // encoding/json has no typed error for unknown fields.
+                <span class="cov8" title="1">field := strings.TrimPrefix(err.Error(), "json: unknown field ")
+                return badRequest("invalid_json", "unknown field "+field)</span>
+        default:
+                <span class="cov8" title="1">return badRequest("invalid_json", "request body could not be read")</span>
+        }
+}
+
+// calculationError turns an error from the calculator into a client error.
+func calculationError(err error) *apiError {
+        <span class="cov8" title="1">switch </span>{
+        case errors.Is(err, calculator.ErrDivisionByZero):
+                <span class="cov8" title="1">return unprocessable("division_by_zero", "division by zero is not allowed")</span>
+        case errors.Is(err, calculator.ErrNegativeSquareRoot):
+                <span class="cov8" title="1">return unprocessable("negative_square_root", "cannot take the square root of a negative number")</span>
+        case errors.Is(err, calculator.ErrResultOutOfRange):
+                <span class="cov8" title="1">return unprocessable("result_out_of_range", "result is too large to represent")</span>
+        case errors.Is(err, calculator.ErrUndefinedResult):
+                <span class="cov8" title="1">return unprocessable("undefined_result", "result is not a real number")</span>
+        case errors.Is(err, calculator.ErrInvalidOperand):
+                <span class="cov8" title="1">return badRequest("invalid_operand", "operands must be finite numbers")</span>
+        default:
+                <span class="cov8" title="1">slog.Error("unexpected calculation error", "err", err)
+                return &amp;apiError{status: http.StatusInternalServerError, code: "internal_error", message: "internal server error"}</span>
+        }
+}
+
+func unprocessable(code, message string) *apiError {
+        <span class="cov8" title="1">return &amp;apiError{status: http.StatusUnprocessableEntity, code: code, message: message}
+</span>}
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">// Package api exposes the calculator over a JSON REST API.
+package api
+
+import (
+        "encoding/json"
+        "errors"
+        "fmt"
+        "io"
+        "log/slog"
+        "net/http"
+
+        "calculator/internal/calculator"
+)
+
+// maxBodyBytes limits request bodies; a valid request is far smaller.
+const maxBodyBytes = 4 &lt;&lt; 10
+
+type operandsRequest struct {
+        // Pointers distinguish a missing operand from an explicit 0.
+        A *float64 `json:"a"`
+        B *float64 `json:"b"`
+}
+
+type resultResponse struct {
+        Result float64 `json:"result"`
+}
+
+type operationInfo struct {
+        Name     string `json:"name"`
+        Operands int    `json:"operands"`
+}
+
+type operationsResponse struct {
+        Operations []operationInfo `json:"operations"`
+}
+
+type healthResponse struct {
+        Status string `json:"status"`
+}
+
+// NewHandler returns the HTTP handler for the API and the health check.
+//
+// Routes are registered without a method so that every handler can answer a
+// wrong method or an unknown path with the same JSON error format; the
+// ServeMux defaults would reply in plain text.
+func NewHandler() http.Handler {
+        <span class="cov8" title="1">mux := http.NewServeMux()
+        mux.HandleFunc("/healthz", handleHealth)
+        mux.HandleFunc("/api/v1/operations", handleOperations)
+        mux.HandleFunc("/api/v1/{operation}", handleCalculate)
+        mux.HandleFunc("/api/", handleNotFound)
+        return mux
+</span>}
+
+func handleHealth(w http.ResponseWriter, r *http.Request) {
+        <span class="cov8" title="1">if !requireMethod(w, r, http.MethodGet) </span>{
+                <span class="cov8" title="1">return
+</span>        }
+        <span class="cov8" title="1">writeJSON(w, http.StatusOK, healthResponse{Status: "ok"})</span>
+}
+
+func handleOperations(w http.ResponseWriter, r *http.Request) {
+        <span class="cov8" title="1">if !requireMethod(w, r, http.MethodGet) </span>{
+                <span class="cov8" title="1">return
+</span>        }
+        <span class="cov8" title="1">ops := calculator.Operations()
+        resp := operationsResponse{Operations: make([]operationInfo, 0, len(ops))}
+        for _, op := range ops </span>{
+                <span class="cov8" title="1">resp.Operations = append(resp.Operations, operationInfo{Name: op.Name, Operands: op.Operands})
+</span>        }
+        <span class="cov8" title="1">writeJSON(w, http.StatusOK, resp)</span>
+}
+
+func handleCalculate(w http.ResponseWriter, r *http.Request) {
+        <span class="cov8" title="1">if !requireMethod(w, r, http.MethodPost) </span>{
+                <span class="cov8" title="1">return
+</span>        }
+
+        <span class="cov8" title="1">name := r.PathValue("operation")
+        op, ok := calculator.Lookup(name)
+        if !ok </span>{
+                <span class="cov8" title="1">writeError(w, &amp;apiError{
+                        status:  http.StatusNotFound,
+                        code:    "unknown_operation",
+                        message: fmt.Sprintf("unknown operation %q", name),
+                })
+                return
+</span>        }
+
+        <span class="cov8" title="1">operands, apiErr := decodeOperands(w, r, op)
+        if apiErr != nil </span>{
+                <span class="cov8" title="1">writeError(w, apiErr)
+                return
+</span>        }
+
+        <span class="cov8" title="1">result, err := op.Apply(operands...)
+        if err != nil </span>{
+                <span class="cov8" title="1">writeError(w, calculationError(err))
+                return
+</span>        }
+        <span class="cov8" title="1">writeJSON(w, http.StatusOK, resultResponse{Result: result})</span>
+}
+
+func handleNotFound(w http.ResponseWriter, r *http.Request) {
+        <span class="cov8" title="1">writeError(w, &amp;apiError{
+                status:  http.StatusNotFound,
+                code:    "not_found",
+                message: fmt.Sprintf("no endpoint at %s", r.URL.Path),
+        })
+</span>}
+
+// decodeOperands reads the JSON body and checks that it holds exactly the
+// operands op needs.
+func decodeOperands(w http.ResponseWriter, r *http.Request, op calculator.Operation) ([]float64, *apiError) {
+        <span class="cov8" title="1">r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
+        dec := json.NewDecoder(r.Body)
+        dec.DisallowUnknownFields()
+</span>
+        <span class="cov8" title="1">var req operandsRequest
+        if err := dec.Decode(&amp;req); err != nil </span>{
+                <span class="cov8" title="1">return nil, decodeError(err)
+</span>        }
+        <span class="cov8" title="1">if _, err := dec.Token(); !errors.Is(err, io.EOF) </span>{
+                <span class="cov8" title="1">var maxBytesErr *http.MaxBytesError
+                if errors.As(err, &amp;maxBytesErr) </span>{
+                        <span class="cov8" title="1">return nil, decodeError(err)
+</span>                }
+                <span class="cov8" title="1">return nil, badRequest("invalid_json", "request body must contain a single JSON object")</span>
+        }
+
+        <span class="cov8" title="1">if req.A == nil </span>{
+                <span class="cov8" title="1">return nil, badRequest("missing_operand", `operand "a" is required`)
+</span>        }
+        <span class="cov8" title="1">if op.Operands == 1 </span>{
+                <span class="cov8" title="1">if req.B != nil </span>{
+                        <span class="cov8" title="1">return nil, badRequest("unexpected_operand",
+                                fmt.Sprintf(`operation %q takes a single operand; remove "b"`, op.Name))
+</span>                }
+                <span class="cov8" title="1">return []float64{*req.A}, nil</span>
+        }
+        <span class="cov8" title="1">if req.B == nil </span>{
+                <span class="cov8" title="1">return nil, badRequest("missing_operand", `operand "b" is required`)
+</span>        }
+        <span class="cov8" title="1">return []float64{*req.A, *req.B}, nil</span>
+}
+
+// requireMethod answers 405 and returns false unless r uses method.
+func requireMethod(w http.ResponseWriter, r *http.Request, method string) bool {
+        <span class="cov8" title="1">if r.Method == method </span>{
+                <span class="cov8" title="1">return true
+</span>        }
+        <span class="cov8" title="1">w.Header().Set("Allow", method)
+        writeError(w, &amp;apiError{
+                status:  http.StatusMethodNotAllowed,
+                code:    "method_not_allowed",
+                message: fmt.Sprintf("method %s is not allowed; use %s", r.Method, method),
+        })
+        return false</span>
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+        <span class="cov8" title="1">w.Header().Set("Content-Type", "application/json")
+        w.WriteHeader(status)
+        if err := json.NewEncoder(w).Encode(v); err != nil </span>{
+                <span class="cov0" title="0">slog.Error("writing response", "err", err)
+</span>        }
+}
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">// Package calculator implements the arithmetic operations offered by the
+// service. It knows nothing about HTTP, so it can be used and tested on its own.
+package calculator
+
+import (
+        "errors"
+        "fmt"
+        "math"
+        "slices"
+)
+
+// Errors returned by Operation.Apply. Callers match them with errors.Is.
+var (
+        ErrOperandCount       = errors.New("wrong number of operands")
+        ErrInvalidOperand     = errors.New("operands must be finite numbers")
+        ErrDivisionByZero     = errors.New("division by zero")
+        ErrNegativeSquareRoot = errors.New("square root of a negative number")
+        ErrResultOutOfRange   = errors.New("result is out of range")
+        ErrUndefinedResult    = errors.New("result is not a real number")
+)
+
+// Operation is a named arithmetic operation with a fixed number of operands.
+// Obtain operations with Lookup or Operations; the zero value is not usable.
+type Operation struct {
+        Name     string
+        Operands int
+        fn       func(x []float64) (float64, error)
+}
+
+// operations is the single source of truth for what the calculator supports.
+// The order is the order in which Operations reports them.
+var operations = []Operation{
+        {Name: "add", Operands: 2, fn: func(x []float64) (float64, error) { <span class="cov8" title="1">return x[0] + x[1], nil }</span>},
+        {Name: "subtract", Operands: 2, fn: func(x []float64) (float64, error) { <span class="cov8" title="1">return x[0] - x[1], nil }</span>},
+        {Name: "multiply", Operands: 2, fn: func(x []float64) (float64, error) { <span class="cov8" title="1">return x[0] * x[1], nil }</span>},
+        {Name: "divide", Operands: 2, fn: divide},
+        {Name: "power", Operands: 2, fn: power},
+        {Name: "sqrt", Operands: 1, fn: squareRoot},
+        {Name: "percent", Operands: 1, fn: func(x []float64) (float64, error) { <span class="cov8" title="1">return x[0] / 100, nil }</span>},
+}
+
+// Operations returns all supported operations.
+func Operations() []Operation {
+        <span class="cov8" title="1">return slices.Clone(operations)
+</span>}
+
+// Lookup returns the operation with the given name.
+func Lookup(name string) (Operation, bool) {
+        <span class="cov8" title="1">i := slices.IndexFunc(operations, func(op Operation) bool </span>{ <span class="cov8" title="1">return op.Name == name }</span>)
+        <span class="cov8" title="1">if i &lt; 0 </span>{
+                <span class="cov8" title="1">return Operation{}, false
+</span>        }
+        <span class="cov8" title="1">return operations[i], true</span>
+}
+
+// Apply runs the operation. It rejects a wrong operand count and non-finite
+// operands, and reports results that cannot be represented as a finite
+// float64 as errors instead of returning Inf or NaN.
+func (op Operation) Apply(operands ...float64) (float64, error) {
+        <span class="cov8" title="1">if len(operands) != op.Operands </span>{
+                <span class="cov8" title="1">return 0, fmt.Errorf("%w: %s takes %d, got %d", ErrOperandCount, op.Name, op.Operands, len(operands))
+</span>        }
+        <span class="cov8" title="1">for _, x := range operands </span>{
+                <span class="cov8" title="1">if math.IsNaN(x) || math.IsInf(x, 0) </span>{
+                        <span class="cov8" title="1">return 0, ErrInvalidOperand
+</span>                }
+        }
+
+        <span class="cov8" title="1">result, err := op.fn(operands)
+        if err != nil </span>{
+                <span class="cov8" title="1">return 0, err
+</span>        }
+        <span class="cov8" title="1">switch </span>{
+        case math.IsNaN(result):
+                <span class="cov8" title="1">return 0, ErrUndefinedResult</span>
+        case math.IsInf(result, 0):
+                <span class="cov8" title="1">return 0, ErrResultOutOfRange</span>
+        case result == 0:
+                <span class="cov8" title="1">return 0, nil</span> // normalize -0 to 0
+        }
+        <span class="cov8" title="1">return result, nil</span>
+}
+
+func divide(x []float64) (float64, error) {
+        <span class="cov8" title="1">if x[1] == 0 </span>{
+                <span class="cov8" title="1">return 0, ErrDivisionByZero
+</span>        }
+        <span class="cov8" title="1">return x[0] / x[1], nil</span>
+}
+
+func power(x []float64) (float64, error) {
+        // 0 raised to a negative power is 1/0^n, so report it as division by zero
+        // rather than letting math.Pow return +Inf.
+        <span class="cov8" title="1">if x[0] == 0 &amp;&amp; x[1] &lt; 0 </span>{
+                <span class="cov8" title="1">return 0, ErrDivisionByZero
+</span>        }
+        <span class="cov8" title="1">return math.Pow(x[0], x[1]), nil</span>
+}
+
+func squareRoot(x []float64) (float64, error) {
+        <span class="cov8" title="1">if x[0] &lt; 0 </span>{
+                <span class="cov8" title="1">return 0, ErrNegativeSquareRoot
+</span>        }
+        <span class="cov8" title="1">return math.Sqrt(x[0]), nil</span>
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
