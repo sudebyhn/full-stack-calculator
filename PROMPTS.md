@@ -164,3 +164,7 @@ Benim gördüklerime göre görevdeki maddeler karşılanmış. Özellikle şunl
 ## 14
 
 İki düzeltmeyi de yap; üç koruma olduğu gibi kalsın. Keypad değiştiği için ön yüz testlerini ve coverage raporunu yeniden çalıştır. Hepsi geçiyorsa PROMPTS.md'ye bu mesajı da ekle ve kalan her şeyi "Add Dockerfile, CI and README" mesajıyla commit et.
+
+## 15
+
+GitHub'da full-stack-calculator adında boş bir public repo açtım: https://github.com/sudebyhn/full-stack-calculator. Projeyi bu repoya göndermek için terminalde hangi komutları yazmalıyım? Kısaca söyle, push'u ben yapacağım. Önce PROMPTS.md'deki son değişikliği commit et.
